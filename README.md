@@ -1,28 +1,30 @@
-# EIPSA — Pre-pandemic Social Cohesion and COVID-19 Lockdown Stringency
+# EIPSA: Did the COVID-19 Pandemic Polarize Societies?
 
 Replication materials for the manuscript
 
-> **Kawahara T, Fujiwara T.** *Pre-pandemic social cohesion was associated with COVID-19 lockdown stringency, but pandemic shocks did not shift polarization trajectories: a Bayesian dynamic panel analysis of 37 OECD countries.*
-> Revised manuscript under peer review (2026). The journal reference and DOI will be added here upon publication.
+> **Kawahara T, Fujiwara T.** *Did the COVID-19 pandemic polarize societies? Excess mortality, containment stringency, and societal polarization in 37 countries.*
+> Manuscript under review (2026). The journal reference and DOI will be added here upon publication.
 
-This repository contains all code and the analysis-ready data required to reproduce the Hierarchical Bayesian Dynamic Panel Model, the five sensitivity analyses, the interpretation quantities, and the figures and tables of the manuscript and Supplementary Information.
+This repository contains the code and the analysis-ready data needed to reproduce the Bayesian hierarchical dynamic panel model, the five sensitivity analyses, and the figures and tables of the manuscript and its Supporting Information.
 
 ---
 
 ## Study summary
 
-We estimate a Hierarchical Bayesian Dynamic Panel Model on a country-year panel of the 38 OECD member states for 2019–2024, integrating:
+We fit a Bayesian hierarchical dynamic panel model to a country-year panel of the 38 OECD member countries for 2019–2024.
 
-- **Outcome:** V-Dem *polarization of society* (`v2smpolsoc`, v15; expert-coded, higher = weaker societal polarization), used throughout as the measure-anchored definition of "social cohesion";
-- **Exposure 1 — pandemic mortality burden:** the country-year mean of the monthly all-age **excess-mortality P-score** (percentage deviation of all-cause deaths from the projected pre-pandemic baseline), compiled by Our World in Data from the Human Mortality Database and the World Mortality Dataset (Karlinsky & Kobak, 2021);
-- **Exposure 2 — policy stringency:** the country-year mean OxCGRT Stringency Index (0–100);
-- Four macro-covariates (log population, urban %, health expenditure % GDP, ethnic fractionalization), selected a priori as plausible common causes of exposures and outcome.
+- **Outcome: societal polarization.** The V-Dem indicator of polarization of society (`v2smpolsoc`, version 15). Country experts rate how far differences of opinion on major political issues lead to clashes of views. V-Dem scores the indicator so that higher values mean less polarization. The manuscript reverses its sign, so that higher values mean more polarization. The indicator does not measure trust or affective polarization.
+- **Exposure 1: excess mortality.** The country-year mean of the monthly all-age excess mortality P-score (percentage difference between observed deaths and deaths expected from pre-pandemic trends), compiled by Our World in Data from the Human Mortality Database and the World Mortality Dataset.
+- **Exposure 2: stringency.** The country-year mean of the OxCGRT stringency index (0–100).
+- **Covariates:** log population, urban population share, health expenditure as a share of GDP, and ethnic fractionalization.
 
-Both exposures enter lagged by one year. The model accommodates **macro-structural inertia** (autoregressive term on lagged cohesion) and **spatial non-independence** (UN sub-regional partial pooling under a strictly non-centred two-level hierarchy).
+Both exposures are measured in the year before the outcome. The model includes the previous year's polarization (persistence) and country intercepts that are partially pooled within United Nations sub-regions.
 
-**Estimation sample (exact accounting).** 38 countries × 6 years = 228 source country-years → **111 estimation country-years (37 countries × 2021–2023)**. Excluded by construction: all 2019 rows (initial lagged outcome), all 2020 rows (lagged exposures refer to 2019, before either exposure existed), all 2024 rows (OxCGRT discontinued after December 2022), and Türkiye entirely (no OWID excess-mortality series). Lag-2 sample: 96; joint distributed-lag sample: 74. Derivation: `scripts/interpretation_and_accounting.py`.
+**Direction of the outcome.** The fitting scripts use `v2smpolsoc` in V-Dem's original direction. All priors on the coefficients and intercepts are centered on zero, so reversing the sign of the outcome and of its lag mirrors the posterior exactly. `scripts/recode_polarization.py` applies this to the saved posterior draws and writes every table in the reversed direction (persistence and standard deviations are unchanged, and the coefficients of the exposures and covariates change sign).
 
-**Main findings.** Year-on-year persistence dominates the trajectory of societal polarization (φ = 1.29 per SD of the lagged outcome; native-scale persistence 0.93, 95% HDI 0.87–1.00; half-life of deviations ≈ 10 years), while neither one-year-lagged excess mortality (β = 0.05, 95% HDI −0.04 to 0.13) nor lockdown stringency (β = 0.00, −0.06 to 0.07) is credibly associated with the residual, non-inertial component — informative nulls bounded below ~0.1 SD per SD of exposure. Descriptively, pre-pandemic (2019) cohesion was strongly negatively associated with mean 2020–2021 lockdown stringency (r = −0.51, p = 0.001), a selection pattern we interpret non-causally.
+**Estimation sample.** 38 countries × 6 years = 228 source country-years, of which 111 enter the main model (37 countries, outcome years 2021–2023). All 2019 rows provide the first lagged outcome, 2020 rows are excluded because their lagged exposures refer to 2019, 2024 rows are excluded because OxCGRT ends in December 2022, and Türkiye is excluded because Our World in Data has no excess mortality series for it. The two-year lag model uses 96 country-years and the distributed lag model 74. See `scripts/interpretation_and_accounting.py`.
+
+**Main results (outcome scored as societal polarization).** Polarization was highly persistent: 0.93 per year on the V-Dem scale (95% HDI 0.87 to 1.00), so a deviation would take about 10 years to halve. A one standard deviation higher excess mortality in the previous year was associated with −0.05 V-Dem points of polarization (95% HDI −0.13 to 0.04), and a one standard deviation higher stringency with 0.00 points (−0.07 to 0.06). The data exclude associations larger than about 0.1 standard deviations of polarization per standard deviation of exposure. Countries that were more polarized in 2019 had more stringent measures in 2020–2021 (r = 0.51, 95% CI 0.23 to 0.72), but this association was weaker and imprecise after adjustment for other country characteristics.
 
 ---
 
@@ -32,30 +34,28 @@ Both exposures enter lagged by one year. The model accommodates **macro-structur
 EIPSA/
 ├── data/
 │   ├── oecd_panel.parquet                        # Analysis-ready panel (primary pipeline)
-│   ├── oecd_panel.csv                            # CSV mirror
-│   ├── EIPSA_OECD_panel_2019_2024.csv            # Extended panel (incl. v2cacamps)
+│   ├── oecd_panel.csv                            # CSV copy
+│   ├── EIPSA_OECD_panel_2019_2024.csv            # Extended panel (includes v2cacamps)
 │   └── raw/                                      # Source extracts (excess mortality, OxCGRT)
 ├── scripts/
-│   ├── fit_main_model_correct.py                 # PRIMARY model (Table 1, Figure 1)
-│   ├── fit_sensitivity_lag2.py                   # SA1: Lag-2 horizon (SI Appendix B, Table S1)
-│   ├── fit_sensitivity_interaction.py            # SA2: Effect modification (SI Appendix C, Table S2)
-│   ├── fit_sensitivity_measurement_error.py      # SA3: V-Dem coder-uncertainty propagation
-│   │                                             #      (SI Appendix E, Table S3) [added in revision]
-│   ├── fit_sensitivity_alt_outcome.py            # SA4: Alternative outcome v2cacamps, reverse-scored
-│   │                                             #      (SI Appendix F, Table S4) [added in revision]
-│   ├── fit_sensitivity_distributed_lag.py        # SA5: Joint lag-1 + lag-2 terms
-│   │                                             #      (SI Appendix G, Table S5) [added in revision]
-│   ├── interpretation_and_accounting.py          # Native-scale persistence & half-life, SD-unit
-│   │                                             #      effect bounds, residual lag-1 autocorrelation
-│   │                                             #      (SI Appendix G), exact sample accounting
-│   ├── 02_selection_effect.py                    # Figure 2 (descriptive selection pattern)
-│   └── final_outputs.py                          # 95% HDI summary tables + figure regeneration
+│   ├── fit_main_model_correct.py                 # Main model (Table 2, Figure 1)
+│   ├── fit_sensitivity_lag2.py                   # Two-year lags (Appendix B, Table S1)
+│   ├── fit_sensitivity_interaction.py            # Effect modification (Appendix C, Table S2)
+│   ├── fit_sensitivity_measurement_error.py      # Measurement error (Appendix E, Table S3)
+│   ├── fit_sensitivity_alt_outcome.py            # Alternative outcome v2cacamps (Appendix F, Table S4)
+│   ├── fit_sensitivity_distributed_lag.py        # Distributed lags (Appendix G, Table S5)
+│   ├── interpretation_and_accounting.py          # Persistence on the V-Dem scale, half-life,
+│   │                                             #   residual autocorrelation, sample accounting
+│   ├── recode_polarization.py                    # All tables with the outcome scored as polarization
+│   ├── make_figures_polarization.py              # Figures 1 and 2 of the manuscript
+│   ├── 02_selection_effect.py                    # Earlier version of Figure 2 (V-Dem direction)
+│   └── final_outputs.py                          # 95% HDI summary tables (V-Dem direction)
 └── output/                                       # Created at run time (not tracked)
 ```
 
-## Requirements & installation
+## Requirements
 
-Python ≥ 3.12 with **PyMC v5** (NUTS), ArviZ, pandas, NumPy, pyarrow (and matplotlib/seaborn for figures).
+Python 3.12 or later with PyMC 5, ArviZ, pandas, NumPy, pyarrow, statsmodels and matplotlib.
 
 ```bash
 git clone https://github.com/denovo2021/EIPSA.git
@@ -63,55 +63,58 @@ cd EIPSA
 pip install -r requirements.txt
 ```
 
+The two new scripts carry inline dependency metadata (PEP 723) and can also be run with `uv run`.
+
 ## Reproducing the analysis
 
 ```bash
-# 1. Primary Lag-1 model  ->  output/idata_main_correct.nc, Table 1
+# 1. Main model  ->  output/idata_main_correct.nc
 python scripts/fit_main_model_correct.py
 
-# 2. Sensitivity analyses 1–2 (SI Appendices B, C)
+# 2. Sensitivity analyses (Appendices B, C, E, F, G)
 python scripts/fit_sensitivity_lag2.py
 python scripts/fit_sensitivity_interaction.py
-
-# 3. Sensitivity analyses 3–5 (SI Appendices E, F, G)
 python scripts/fit_sensitivity_measurement_error.py
 python scripts/fit_sensitivity_alt_outcome.py
 python scripts/fit_sensitivity_distributed_lag.py
 
-# 4. Interpretation quantities, residual-autocorrelation diagnostic,
-#    and exact estimation-sample accounting (requires step 1)
+# 3. Persistence on the V-Dem scale, residual autocorrelation, sample accounting
 python scripts/interpretation_and_accounting.py
 
-# 5. Descriptive selection pattern (Figure 2)
-python scripts/02_selection_effect.py
+# 4. All tables with the outcome scored as societal polarization  ->  output/polarization/
+uv run scripts/recode_polarization.py
+
+# 5. Figures 1 and 2  ->  output/figures_polarization/
+uv run scripts/make_figures_polarization.py --summary output/polarization/posterior_main_polarization.csv \
+    --panel data/oecd_panel.parquet --outdir output/figures_polarization
 ```
 
-**Sampler settings (all Bayesian models).** NUTS, 4 chains × 2,000 tuning + 2,000 post-warmup draws (the measurement-error model uses 3,000 tuning), target acceptance 0.95 (0.99 for the measurement-error model), **random seed 20260503**. Convergence thresholds: rank-normalized split-R̂ ≤ 1.01 and bulk ESS > 400 for every monitored parameter. Total runtime ≈ 5–10 minutes on a standard laptop (4 cores).
+**Sampler settings.** NUTS, 4 chains × 2,000 warm-up and 2,000 sampling iterations (3,000 warm-up for the measurement error model), target acceptance 0.95 (0.99 for the measurement error model), random seed 20260503. Convergence thresholds: rank-normalized split R-hat of 1.01 or less and bulk effective sample size above 400 for every parameter. Total run time is about 5–10 minutes on a laptop with 4 cores.
 
 ## Data sources
 
-All data are publicly available; the analysis-ready panels in `data/` permit direct replication.
+All data are publicly available. The analysis-ready panels in `data/` allow direct replication.
 
 | Dataset | Used for | URL |
 |---------|----------|-----|
-| V-Dem v15 (`v2smpolsoc`, `v2cacamps`, codelow/codehigh) | Outcome; SA4; SA3 | https://www.v-dem.net/data/the-v-dem-dataset/ |
-| OWID excess mortality (HMD/STMF + World Mortality Dataset) | Mortality-burden exposure (P-score) | https://ourworldindata.org/excess-mortality-covid |
-| OxCGRT Stringency Index | Policy-stringency exposure | https://github.com/OxCGRT/covid-policy-dataset |
-| EM-DAT | Historical epidemic exposure (Question 3) | https://www.emdat.be/ |
-| World Bank World Development Indicators (`SP.POP.TOTL`, `SP.URB.TOTL.IN.ZS`, `SH.XPD.CHEX.GD.ZS`, `NY.GDP.PCAP.PP.KD`, `EN.POP.DNST`; retrieved April 2026) | Covariates (population, urban share, health expenditure); GDP per capita and population density only in the adjusted cross-sectional models (SI Table S6) | https://datacatalog.worldbank.org/search/dataset/0037712/World-Development-Indicators |
-| Alesina et al. (2003), *Fractionalization*, Journal of Economic Growth 8: 155–194 | Ethnic fractionalization covariate (time-invariant) | https://doi.org/10.1023/A:1024471506938 |
+| V-Dem version 15 (`v2smpolsoc`, `v2cacamps`, codelow/codehigh) | Outcome; alternative outcome; measurement error | https://www.v-dem.net/data/the-v-dem-dataset/ |
+| Our World in Data excess mortality (Human Mortality Database and World Mortality Dataset) | Excess mortality (P-score) | https://ourworldindata.org/excess-mortality-covid |
+| OxCGRT stringency index | Stringency | https://github.com/OxCGRT/covid-policy-dataset |
+| EM-DAT | Historical epidemics (Supporting Information, Appendix I) | https://www.emdat.be/ |
+| World Bank World Development Indicators (`SP.POP.TOTL`, `SP.URB.TOTL.IN.ZS`, `SH.XPD.CHEX.GD.ZS`, `NY.GDP.PCAP.PP.KD`, `EN.POP.DNST`; retrieved April 2026) | Population, urban share, health expenditure; GDP per capita and population density only in the adjusted models of Table S6 | https://datacatalog.worldbank.org/search/dataset/0037712/World-Development-Indicators |
+| Alesina et al. (2003), *Fractionalization*, Journal of Economic Growth 8: 155–194 | Ethnic fractionalization (does not change over time) | https://doi.org/10.1023/A:1024471506938 |
 
-Key variable: `p_score_mean` = country-year mean of monthly all-age excess-mortality P-scores. (Earlier repository iterations described a log-deaths-per-million variable, `covid_intensity`, from a superseded frequentist design; the fitted models use `p_score_mean` throughout.)
+Key variable: `p_score_mean` is the country-year mean of the monthly all-age excess mortality P-score. (Earlier versions of this repository described a log-deaths-per-million variable, `covid_intensity`, from a superseded design. The fitted models use `p_score_mean` throughout.)
 
 ## Planned update
 
-We commit to re-estimating the primary and sensitivity models as post-2024 V-Dem waves and mortality data accumulate, as a direct out-of-window test of the null short-run shock associations reported in the manuscript. Watch this repository for the tagged update.
+We plan to re-estimate the main and sensitivity models when V-Dem waves and mortality data after 2024 become available.
 
 ## Citation
 
-> Kawahara T, Fujiwara T. Pre-pandemic social cohesion was associated with COVID-19 lockdown stringency, but pandemic shocks did not shift polarization trajectories: a Bayesian dynamic panel analysis of 37 OECD countries. Manuscript under review (2026). The journal reference and DOI will be added upon publication.
+> Kawahara T, Fujiwara T. Did the COVID-19 pandemic polarize societies? Excess mortality, containment stringency, and societal polarization in 37 countries. Manuscript under review (2026). The journal reference and DOI will be added upon publication.
 
-## Contact & license
+## Contact and license
 
-**Tomoki Kawahara** — Department of Public Health, Institute of Science Tokyo (kawahara.hlth@tmd.ac.jp).
-Code: MIT License. Data products inherit the licenses of their upstream sources (V-Dem, OWID, OxCGRT, EM-DAT).
+**Tomoki Kawahara**, Department of Public Health, Institute of Science Tokyo (kawahara.hlth@tmd.ac.jp).
+Code: MIT License. Data products inherit the licenses of their upstream sources (V-Dem, Our World in Data, OxCGRT, EM-DAT).
