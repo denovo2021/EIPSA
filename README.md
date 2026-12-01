@@ -5,7 +5,7 @@ Replication materials for the manuscript
 > **Kawahara T, Fujiwara T.** *Did the COVID-19 pandemic polarize societies? Excess mortality, containment stringency, and societal polarization in 37 countries.*
 > Manuscript under review (2026). The journal reference and DOI will be added here upon publication.
 
-This repository contains the code and the analysis-ready data needed to reproduce the Bayesian hierarchical dynamic panel model, the five sensitivity analyses, and the figures and tables of the manuscript and its Supporting Information.
+This repository contains the code and the analysis-ready data needed to reproduce the Bayesian hierarchical dynamic panel model, the seven sensitivity analyses, and the figures and tables of the manuscript and its Supporting Information.
 
 ---
 
@@ -14,7 +14,7 @@ This repository contains the code and the analysis-ready data needed to reproduc
 We fit a Bayesian hierarchical dynamic panel model to a country-year panel of the 38 OECD member countries for 2019–2024.
 
 - **Outcome: societal polarization.** The V-Dem indicator of polarization of society (`v2smpolsoc`, version 15). Country experts rate how far differences of opinion on major political issues lead to clashes of views. V-Dem scores the indicator so that higher values mean less polarization. The manuscript reverses its sign, so that higher values mean more polarization. The indicator does not measure trust or affective polarization.
-- **Exposure 1: excess mortality.** The country-year mean of the monthly all-age excess mortality P-score (percentage difference between observed deaths and deaths expected from pre-pandemic trends), compiled by Our World in Data from the Human Mortality Database and the World Mortality Dataset.
+- **Exposure 1: excess mortality.** The country-year mean of the weekly all-age excess mortality P-score (monthly for Costa Rica and Japan, which report deaths by month). The P-score is the percentage difference between observed deaths and the average number of deaths in the same week or month in 2015–2019. The data were compiled by Our World in Data from the Human Mortality Database and the World Mortality Dataset.
 - **Exposure 2: stringency.** The country-year mean of the OxCGRT stringency index (0–100).
 - **Covariates:** log population, urban population share, health expenditure as a share of GDP, and ethnic fractionalization.
 
@@ -36,6 +36,7 @@ EIPSA/
 │   ├── oecd_panel.parquet                        # Analysis-ready panel (primary pipeline)
 │   ├── oecd_panel.csv                            # CSV copy
 │   ├── EIPSA_OECD_panel_2019_2024.csv            # Extended panel (includes v2cacamps)
+│   ├── vdem_oecd_nr.csv                          # Number of V-Dem experts per country-year (v2smpolsoc_nr)
 │   └── raw/                                      # Source extracts (excess mortality, OxCGRT)
 ├── scripts/
 │   ├── fit_main_model_correct.py                 # Main model (Table 2, Figure 1)
@@ -44,6 +45,9 @@ EIPSA/
 │   ├── fit_sensitivity_measurement_error.py      # Measurement error (Appendix E, Table S3)
 │   ├── fit_sensitivity_alt_outcome.py            # Alternative outcome v2cacamps (Appendix F, Table S4)
 │   ├── fit_sensitivity_distributed_lag.py        # Distributed lags (Appendix G, Table S5)
+│   ├── fit_sensitivity_excess_baseline.py        # Excess mortality measures (Appendix K, Table S7)
+│   ├── fit_sensitivity_min5_experts.py           # At least five V-Dem experts (Appendix K, Table S7)
+│   ├── describe_for_revision.py                  # V-Dem scale, expert counts, excess mortality checks (Appendices D, K)
 │   ├── interpretation_and_accounting.py          # Persistence on the V-Dem scale, half-life,
 │   │                                             #   residual autocorrelation, sample accounting
 │   ├── recode_polarization.py                    # All tables with the outcome scored as polarization
@@ -78,6 +82,14 @@ python scripts/fit_sensitivity_measurement_error.py
 python scripts/fit_sensitivity_alt_outcome.py
 python scripts/fit_sensitivity_distributed_lag.py
 
+# 2b. Sensitivity analyses 6 and 7 (Appendix K, Table S7)  ->  output/appendix_k/
+uv run scripts/fit_sensitivity_excess_baseline.py scripts/fit_main_model_correct.py data/oecd_panel.parquet \
+    data/raw/owid_excess_mortality.csv output/appendix_k
+uv run scripts/fit_sensitivity_min5_experts.py scripts/fit_main_model_correct.py data/oecd_panel.parquet \
+    data/vdem_oecd_nr.csv output/appendix_k
+uv run scripts/describe_for_revision.py data/V-Dem-CY-Full+Others-v15.csv data/oecd_panel.csv \
+    data/raw/owid_excess_mortality.csv output/appendix_k/describe_for_revision.json
+
 # 3. Persistence on the V-Dem scale, residual autocorrelation, sample accounting
 python scripts/interpretation_and_accounting.py
 
@@ -104,7 +116,7 @@ All data are publicly available. The analysis-ready panels in `data/` allow dire
 | World Bank World Development Indicators (`SP.POP.TOTL`, `SP.URB.TOTL.IN.ZS`, `SH.XPD.CHEX.GD.ZS`, `NY.GDP.PCAP.PP.KD`, `EN.POP.DNST`; retrieved April 2026) | Population, urban share, health expenditure; GDP per capita and population density only in the adjusted models of Table S6 | https://datacatalog.worldbank.org/search/dataset/0037712/World-Development-Indicators |
 | Alesina et al. (2003), *Fractionalization*, Journal of Economic Growth 8: 155–194 | Ethnic fractionalization (does not change over time) | https://doi.org/10.1023/A:1024471506938 |
 
-Key variable: `p_score_mean` is the country-year mean of the monthly all-age excess mortality P-score. (Earlier versions of this repository described a log-deaths-per-million variable, `covid_intensity`, from a superseded design. The fitted models use `p_score_mean` throughout.)
+Key variable: `p_score_mean` is the country-year mean of the weekly all-age excess mortality P-score (`p_scores_all_ages` in the Our World in Data file; monthly for Costa Rica and Japan), whose expected deaths are the 2015–2019 average for the same week or month. Earlier versions of this README described this measure as monthly, with expected deaths projected from pre-pandemic trends. That description was wrong. The data and the results did not change. (Earlier versions of this repository described a log-deaths-per-million variable, `covid_intensity`, from a superseded design. The fitted models use `p_score_mean` throughout.)
 
 ## Planned update
 
